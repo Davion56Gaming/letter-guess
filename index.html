@@ -352,16 +352,31 @@
             setupEventListeners();
 
             try {
-                const response = await fetch('words.json');
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const words = await response.json();
+                const secretRes = await fetch('words.json');
+                if (!secretRes.ok) throw new Error(`words.json: HTTP ${secretRes.status}`);
 
-                SECRET_WORDS = words
+                const normalize = arr => arr
                     .map(w => String(w).trim().toUpperCase())
                     .filter(w => /^[A-Z]{5}$/.test(w));
 
-                if (SECRET_WORDS.length === 0) throw new Error("No valid 5-letter words found");
-                VALID_DICTIONARY = new Set(SECRET_WORDS);
+                SECRET_WORDS = normalize(await secretRes.json());
+                if (SECRET_WORDS.length === 0) throw new Error("No valid 5-letter words in words.json");
+
+                // Use valid.json if it exists; otherwise fall back to words.json
+                let validWords = [];
+                try {
+                    const validRes = await fetch('valid.json');
+                    if (validRes.ok) {
+                        validWords = normalize(await validRes.json());
+                    } else {
+                        console.info("valid.json not found, using words.json");
+                    }
+                } catch (e) {
+                    console.info("valid.json unreadable, using words.json", e);
+                }
+
+                // Valid guesses = valid.json plus every secret word (words.json is always included)
+                VALID_DICTIONARY = new Set([...validWords, ...SECRET_WORDS]);
             } catch (e) {
                 console.error("Could not load words.json:", e);
                 showToast("Could not load word list");
