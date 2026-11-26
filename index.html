@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Letter Guess</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Fonts & Base Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .brand-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Custom Color Palette for Game States */
+        :root {
+            --color-blue: #2563eb;       /* Correct Spot (Rich Royal Blue) */
+            --color-blue-border: #1d4ed8;
+            --color-red: #dc2626;        /* Wrong Spot (Vibrant Crimson Red) */
+            --color-red-border: #b91c1c;
+            --color-brown: #78350f;      /* Not in Word (Deep Earthy Brown) */
+            --color-brown-border: #451a03;
+        }
+
+        /* Tile States */
+        .tile-correct {
+            background-color: var(--color-blue) !important;
+            border-color: var(--color-blue-border) !important;
+            color: #ffffff !important;
+        }
+        .tile-present {
+            background-color: var(--color-red) !important;
+            border-color: var(--color-red-border) !important;
+            color: #ffffff !important;
+        }
+        .tile-absent {
+            background-color: var(--color-brown) !important;
+            border-color: var(--color-brown-border) !important;
+            color: #ffffff !important;
+        }
+
+        /* Keyboard Key States */
+        .key-correct {
+            background-color: var(--color-blue) !important;
+            color: #ffffff !important;
+            border-bottom: 3px solid var(--color-blue-border);
+        }
+        .key-present {
+            background-color: var(--color-red) !important;
+            color: #ffffff !important;
+            border-bottom: 3px solid var(--color-red-border);
+        }
+        .key-absent {
+            background-color: var(--color-brown) !important;
+            color: #e7e5e4 !important;
+            border-bottom: 3px solid var(--color-brown-border);
+            opacity: 0.85;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes flipReveal {
+            0% { transform: rotateX(0deg); }
+            49% { transform: rotateX(90deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+        .animate-flip {
+            animation: flipReveal 0.55s ease-in-out forwards;
+        }
+
+        @keyframes shakeRow {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-6px); }
+            30%, 60%, 90% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shakeRow 0.4s ease-in-out;
+        }
+
+        @keyframes bounceWin {
+            0%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-16px); }
+            60% { transform: translateY(-8px); }
+        }
+        .animate-bounce-win {
+            animation: bounceWin 0.6s ease-in-out;
+        }
+
+        /* Tactile Button Styling */
+        .game-key {
+            transition: transform 0.08s ease, background-color 0.25s ease, color 0.25s ease;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+        .game-key:active {
+            transform: translateY(2px) scale(0.96);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-slate-200 px-4 py-3 shadow-sm sticky top-0 z-20">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <button id="btn-help" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition flex items-center gap-1.5 text-sm font-semibold" title="How to Play">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="hidden sm:inline">Rules</span>
+            </button>
+
+            <div class="text-center">
+                <h1 class="brand-font text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 via-red-600 to-amber-900 bg-clip-text text-transparent">
+                    Letter Guess
+                </h1>
+                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-widest">5 Letters • 5 Tries</p>
+            </div>
+
+            <button id="btn-stats" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition flex items-center gap-1.5 text-sm font-semibold" title="Statistics">
+                <span class="hidden sm:inline">Stats</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="flex-1 flex flex-col items-center justify-between max-w-lg w-full mx-auto px-3 py-3 sm:py-5">
+        
+        <!-- Quick Color Legend Bar -->
+        <div class="w-full bg-white rounded-2xl border border-slate-200 px-3 py-2 shadow-sm flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-md bg-blue-600 border border-blue-700 inline-block shadow-xs"></span>
+                <span class="text-slate-700">Correct Spot</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-md bg-red-600 border border-red-700 inline-block shadow-xs"></span>
+                <span class="text-slate-700">Wrong Spot</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-md bg-amber-900 border border-amber-950 inline-block shadow-xs"></span>
+                <span class="text-slate-700">Not in Word</span>
+            </div>
+        </div>
+
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+        <!-- 5x5 Game Grid -->
+        <div class="my-auto py-3 flex items-center justify-center w-full">
+            <div id="board" class="grid grid-rows-5 gap-2 sm:gap-2.5 w-full max-w-[320px] sm:max-w-[340px]">
+                <!-- Generated via JS -->
+            </div>
+        </div>
+
+        <!-- On-Screen QWERTY Keyboard -->
+        <div id="keyboard" class="w-full max-w-lg flex flex-col gap-1.5 sm:gap-2 pb-1">
+            <!-- Row 1 -->
+            <div class="flex justify-center gap-1 sm:gap-1.5" id="kb-row-1"></div>
+            <!-- Row 2 -->
+            <div class="flex justify-center gap-1 sm:gap-1.5 px-3 sm:px-5" id="kb-row-2"></div>
+            <!-- Row 3 -->
+            <div class="flex justify-center gap-1 sm:gap-1.5" id="kb-row-3"></div>
+        </div>
+    </main>
+
+    <!-- How to Play / Rules Modal -->
+    <div id="modal-help" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-extrabold text-slate-900">How to Play</h2>
+                <button class="close-modal p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                Guess the secret <strong>5-letter word</strong> in <strong>5 tries</strong>. Each guess must be a valid 5-letter English word. After each guess, the tiles will change color to show how close your guess was:
+            </p>
+
+            <div class="space-y-4 mb-5">
+                <!-- Example 1: Blue -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                    <div class="flex gap-1.5 mb-2">
+                        <div class="w-9 h-9 rounded-lg tile-correct flex items-center justify-center font-bold text-lg">P</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">L</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">A</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">N</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">T</div>
+                    </div>
+                    <p class="text-xs text-slate-700"><strong class="text-blue-600">BLUE:</strong> The letter <strong>P</strong> is in the word and in the <strong>exact right spot</strong>.</p>
+                </div>
+
+                <!-- Example 2: Red -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                    <div class="flex gap-1.5 mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">S</div>
+                        <div class="w-9 h-9 rounded-lg tile-present flex items-center justify-center font-bold text-lg">T</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">O</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">N</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">E</div>
+                    </div>
+                    <p class="text-xs text-slate-700"><strong class="text-red-600">RED:</strong> The letter <strong>T</strong> is in the word, but in the <strong>wrong spot</strong>.</p>
+                </div>
+
+                <!-- Example 3: Brown -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                    <div class="flex gap-1.5 mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">B</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">R</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">I</div>
+                        <div class="w-9 h-9 rounded-lg tile-absent flex items-center justify-center font-bold text-lg">C</div>
+                        <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">K</div>
+                    </div>
+                    <p class="text-xs text-slate-700"><strong class="text-amber-900">BROWN:</strong> The letter <strong>C</strong> is <strong>not in the word</strong> at all.</p>
+                </div>
+            </div>
+
+            <button class="close-modal w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition">
+                Got It, Let's Play!
+            </button>
+        </div>
+    </div>
+
+    <!-- End Game & Stats Modal -->
+    <div id="modal-end" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+            <div class="flex justify-end">
+                <button class="close-modal p-1 rounded-full hover:bg-slate-100 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="end-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center text-3xl shadow-sm">
+                🎉
+            </div>
+
+            <h2 id="end-title" class="text-2xl font-extrabold text-slate-900 mb-1">Brilliant!</h2>
+            <p id="end-subtitle" class="text-sm text-slate-600 mb-4">You solved it in 3 tries.</p>
+
+            <!-- Secret Word Reveal Box -->
+            <div class="bg-slate-100 rounded-2xl p-3 mb-5 border border-slate-200">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Secret Word</span>
+                <div id="secret-word-display" class="flex justify-center gap-1.5">
+                    <!-- Tiles inserted dynamically -->
+                </div>
+            </div>
+
+            <!-- Statistics Grid -->
+            <div class="grid grid-cols-4 gap-2 mb-6">
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                    <div id="stat-played" class="text-xl font-extrabold text-slate-900">0</div>
+                    <div class="text-[10px] font-semibold text-slate-500 uppercase">Played</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                    <div id="stat-win-pct" class="text-xl font-extrabold text-blue-600">0%</div>
+                    <div class="text-[10px] font-semibold text-slate-500 uppercase">Win %</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                    <div id="stat-streak" class="text-xl font-extrabold text-slate-900">0</div>
+                    <div class="text-[10px] font-semibold text-slate-500 uppercase">Streak</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                    <div id="stat-max-streak" class="text-xl font-extrabold text-slate-900">0</div>
+                    <div class="text-[10px] font-semibold text-slate-500 uppercase">Best</div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-2.5">
+                <button id="btn-play-again" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold text-base shadow-lg shadow-blue-600/25 transition transform active:scale-98 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Play Again
+                </button>
+                <button id="btn-share" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    Copy Result Grid
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Comprehensive Curated Word List (Common, recognizable 5-letter English words)
+         * Used both for selecting secret words and validating guesses alongside a broad dictionary check.
+         */
+        let SECRET_WORDS = [];
+        let VALID_DICTIONARY = new Set();
+
+        /**
+         * Game Constants & State
+         */
+        const MAX_TRIES = 5;
+        const WORD_LENGTH = 5;
+
+        let secretWord = "";
+        let currentRow = 0;
+        let currentCol = 0;
+        let boardState = []; // 5x5 array of characters
+        let isGameOver = false;
+        let isAnimating = false;
+        let letterStatuses = {}; // Tracks best status for each letter on keyboard: 'correct' > 'present' > 'absent'
+        let guessEvaluations = []; // Stores array of status arrays for sharing
+
+        // Persistent Stats
+        let stats = {
+            played: 0,
+            won: 0,
+            currentStreak: 0,
+            maxStreak: 0
+        };
+
+        // DOM Elements
+        const boardEl = document.getElementById('board');
+        const toastContainer = document.getElementById('toast-container');
+        const modalHelp = document.getElementById('modal-help');
+        const modalEnd = document.getElementById('modal-end');
+
+        /**
+         * Initialize Application
+         */
+        async function init() {
+            loadStats();
+            buildKeyboard();
+            setupEventListeners();
+
+            try {
+                const response = await fetch('words.json');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const words = await response.json();
+
+                SECRET_WORDS = words
+                    .map(w => String(w).trim().toUpperCase())
+                    .filter(w => /^[A-Z]{5}$/.test(w));
+
+                if (SECRET_WORDS.length === 0) throw new Error("No valid 5-letter words found");
+                VALID_DICTIONARY = new Set(SECRET_WORDS);
+            } catch (e) {
+                console.error("Could not load words.json:", e);
+                showToast("Could not load word list");
+                return;
+            }
+
+            startNewGame();
+
+            // Show rules automatically on very first visit
+            if (!localStorage.getItem('letterguess_visited')) {
+                localStorage.setItem('letterguess_visited', 'true');
+                openModal(modalHelp);
+            }
+        }
+
+        /**
+         * Load & Save Statistics from LocalStorage
+         */
+        function loadStats() {
+            try {
+                const saved = localStorage.getItem('letterguess_stats');
+                if (saved) {
+                    stats = { ...stats, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn("Could not load stats:", e);
+            }
+            updateStatsUI();
+        }
+
+        function saveStats() {
+            try {
+                localStorage.setItem('letterguess_stats', JSON.stringify(stats));
+            } catch (e) {
+                console.warn("Could not save stats:", e);
+            }
+            updateStatsUI();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-played').textContent = stats.played;
+            const winPct = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+            document.getElementById('stat-win-pct').textContent = `${winPct}%`;
+            document.getElementById('stat-streak').textContent = stats.currentStreak;
+            document.getElementById('stat-max-streak').textContent = stats.maxStreak;
+        }
+
+        /**
+         * Start or Reset a Game
+         */
+        function startNewGame() {
+            secretWord = SECRET_WORDS[Math.floor(Math.random() * SECRET_WORDS.length)];
+            currentRow = 0;
+            currentCol = 0;
+            boardState = Array.from({ length: MAX_TRIES }, () => Array(WORD_LENGTH).fill(""));
+            isGameOver = false;
+            isAnimating = false;
+            letterStatuses = {};
+            guessEvaluations = [];
+
+            // Reset Board DOM
+            boardEl.innerHTML = "";
+            for (let r = 0; r < MAX_TRIES; r++) {
+                const rowEl = document.createElement('div');
+                rowEl.id = `row-${r}`;
+                rowEl.className = 'grid grid-cols-5 gap-2 sm:gap-2.5';
+                for (let c = 0; c < WORD_LENGTH; c++) {
+                    const tileEl = document.createElement('div');
+                    tileEl.id = `tile-${r}-${c}`;
+                    tileEl.className = 'aspect-square w-full rounded-xl bg-white border-2 border-slate-300 flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-slate-800 shadow-xs transition-colors duration-200 select-none';
+                    rowEl.appendChild(tileEl);
+                }
+                boardEl.appendChild(rowEl);
+            }
+
+            // Reset Keyboard Colors
+            document.querySelectorAll('.game-key').forEach(btn => {
+                btn.classList.remove('key-correct', 'key-present', 'key-absent');
+                btn.classList.add('bg-slate-200', 'text-slate-800', 'hover:bg-slate-300');
+            });
+
+            closeAllModals();
+        }
+
+        /**
+         * Build On-Screen QWERTY Keyboard
+         */
+        function buildKeyboard() {
+            const rows = [
+                ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+                ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+                ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK']
+            ];
+
+            rows.forEach((keys, idx) => {
+                const rowContainer = document.getElementById(`kb-row-${idx + 1}`);
+                rowContainer.innerHTML = "";
+
+                keys.forEach(key => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.key = key;
+
+                    if (key === 'ENTER') {
+                        btn.textContent = 'ENTER';
+                        btn.className = 'game-key flex-[1.5] h-12 sm:h-14 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center cursor-pointer';
+                    } else if (key === 'BACK') {
+                        btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" /></svg>`;
+                        btn.setAttribute('aria-label', 'Backspace');
+                        btn.className = 'game-key flex-[1.5] h-12 sm:h-14 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold flex items-center justify-center cursor-pointer';
+                    } else {
+                        btn.textContent = key;
+                        btn.className = 'game-key flex-1 h-12 sm:h-14 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-base sm:text-lg flex items-center justify-center cursor-pointer';
+                    }
+
+                    btn.addEventListener('click', () => handleInput(key));
+                    rowContainer.appendChild(btn);
+                });
+            });
+        }
+
+        /**
+         * Handle Physical & Virtual Keyboard Input
+         */
+        function handleInput(key) {
+            if (isGameOver || isAnimating) return;
+
+            if (key === 'BACK' || key === 'BACKSPACE') {
+                deleteLetter();
+            } else if (key === 'ENTER') {
+                submitGuess();
+            } else if (/^[A-Z]$/.test(key)) {
+                addLetter(key);
+            }
+        }
+
+        function addLetter(letter) {
+            if (currentCol < WORD_LENGTH) {
+                boardState[currentRow][currentCol] = letter;
+                const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                tile.textContent = letter;
+                tile.classList.remove('border-slate-300');
+                tile.classList.add('border-slate-500', 'animate-pop');
+                setTimeout(() => tile.classList.remove('animate-pop'), 150);
+                currentCol++;
+            }
+        }
+
+        function deleteLetter() {
+            if (currentCol > 0) {
+                currentCol--;
+                boardState[currentRow][currentCol] = "";
+                const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                tile.textContent = "";
+                tile.classList.remove('border-slate-500');
+                tile.classList.add('border-slate-300');
+            }
+        }
+
+        /**
+         * Evaluate and Submit Current Row Guess
+         */
+        function submitGuess() {
+            if (currentCol < WORD_LENGTH) {
+                shakeRow(currentRow);
+                showToast("Not enough letters");
+                return;
+            }
+
+            const guess = boardState[currentRow].join("");
+
+            // Check if word is in dictionary
+            if (!VALID_DICTIONARY.has(guess)) {
+                shakeRow(currentRow);
+                showToast("Not in word list");
+                return;
+            }
+
+            // Evaluate guess with exact duplicate letter handling
+            const result = evaluateWord(guess, secretWord);
+            guessEvaluations.push(result);
+
+            revealRow(currentRow, guess, result);
+        }
+
+        /**
+         * Two-Pass Evaluation Algorithm (Handles duplicate letters accurately)
+         * Returns array of 5 statuses: 'correct' (Blue), 'present' (Red), 'absent' (Brown)
+         */
+        function evaluateWord(guess, target) {
+            const evaluation = Array(WORD_LENGTH).fill('absent');
+            const targetLetters = target.split('');
+            const guessLetters = guess.split('');
+            const usedTargetIndices = Array(WORD_LENGTH).fill(false);
+
+            // Pass 1: Mark exact position matches ('correct' -> Blue)
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (guessLetters[i] === targetLetters[i]) {
+                    evaluation[i] = 'correct';
+                    usedTargetIndices[i] = true;
+                }
+            }
+
+            // Pass 2: Mark wrong position matches ('present' -> Red) using remaining unmatched target letters
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (evaluation[i] === 'correct') continue;
+
+                for (let j = 0; j < WORD_LENGTH; j++) {
+                    if (!usedTargetIndices[j] && guessLetters[i] === targetLetters[j]) {
+                        evaluation[i] = 'present';
+                        usedTargetIndices[j] = true;
+                        break;
+                    }
+                }
+            }
+
+            return evaluation;
+        }
+
+        /**
+         * Animate Tile Flip & Update Keyboard Colors
+         */
+        function revealRow(rowIdx, guess, result) {
+            isAnimating = true;
+            const flipDuration = 450;
+            const staggerDelay = 220;
+
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                const tile = document.getElementById(`tile-${rowIdx}-${c}`);
+                const status = result[c];
+                const letter = guess[c];
+
+                setTimeout(() => {
+                    tile.classList.add('animate-flip');
+
+                    // Apply color halfway through the flip
+                    setTimeout(() => {
+                        tile.classList.remove('border-slate-500', 'bg-white', 'text-slate-800');
+                        if (status === 'correct') {
+                            tile.classList.add('tile-correct');
+                        } else if (status === 'present') {
+                            tile.classList.add('tile-present');
+                        } else {
+                            tile.classList.add('tile-absent');
+                        }
+                    }, flipDuration / 2);
+
+                }, c * staggerDelay);
+            }
+
+            // After all tiles finish flipping
+            const totalRevealTime = (WORD_LENGTH - 1) * staggerDelay + flipDuration + 100;
+            setTimeout(() => {
+                // Update keyboard key colors with priority: correct > present > absent
+                for (let c = 0; c < WORD_LENGTH; c++) {
+                    updateKeyStatus(guess[c], result[c]);
+                }
+
+                isAnimating = false;
+                const isWin = result.every(s => s === 'correct');
+
+                if (isWin) {
+                    handleWin(rowIdx);
+                } else if (rowIdx + 1 >= MAX_TRIES) {
+                    handleLoss();
+                } else {
+                    currentRow++;
+                    currentCol = 0;
+                }
+            }, totalRevealTime);
+        }
+
+        /**
+         * Update On-Screen Keyboard Key State
+         */
+        function updateKeyStatus(letter, newStatus) {
+            const currentStatus = letterStatuses[letter];
+            const priority = { 'correct': 3, 'present': 2, 'absent': 1 };
+
+            if (!currentStatus || priority[newStatus] > priority[currentStatus]) {
+                letterStatuses[letter] = newStatus;
+                const keyBtn = document.querySelector(`.game-key[data-key="${letter}"]`);
+                if (keyBtn) {
+                    keyBtn.classList.remove('bg-slate-200', 'text-slate-800', 'hover:bg-slate-300', 'key-correct', 'key-present', 'key-absent');
+                    if (newStatus === 'correct') keyBtn.classList.add('key-correct');
+                    else if (newStatus === 'present') keyBtn.classList.add('key-present');
+                    else keyBtn.classList.add('key-absent');
+                }
+            }
+        }
+
+        /**
+         * Handle Game Win
+         */
+        function handleWin(rowIdx) {
+            isGameOver = true;
+            stats.played++;
+            stats.won++;
+            stats.currentStreak++;
+            if (stats.currentStreak > stats.maxStreak) {
+                stats.maxStreak = stats.currentStreak;
+            }
+            saveStats();
+
+            // Bounce winning row tiles
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                const tile = document.getElementById(`tile-${rowIdx}-${c}`);
+                setTimeout(() => {
+                    tile.classList.add('animate-bounce-win');
+                }, c * 90);
+            }
+
+            const praiseMessages = ["Genius!", "Magnificent!", "Impressive!", "Splendid!", "Clutch!"];
+            const title = praiseMessages[rowIdx] || "You Won!";
+            const subtitle = `Solved in ${rowIdx + 1} out of ${MAX_TRIES} tries!`;
+
+            setTimeout(() => {
+                showEndModal(true, title, subtitle);
+            }, 900);
+        }
+
+        /**
+         * Handle Game Loss
+         */
+        function handleLoss() {
+            isGameOver = true;
+            stats.played++;
+            stats.currentStreak = 0;
+            saveStats();
+
+            setTimeout(() => {
+                showEndModal(false, "Out of Tries!", "Better luck on the next word.");
+            }, 450);
+        }
+
+        /**
+         * Populate and Show End-of-Game Modal
+         */
+        function showEndModal(won, title, subtitle) {
+            const iconEl = document.getElementById('end-icon');
+            if (won) {
+                iconEl.textContent = "🏆";
+                iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-100 flex items-center justify-center text-3xl shadow-sm";
+            } else {
+                iconEl.textContent = "💡";
+                iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl shadow-sm";
+            }
+
+            document.getElementById('end-title').textContent = title;
+            document.getElementById('end-subtitle').textContent = subtitle;
+
+            // Render Secret Word Tiles
+            const secretContainer = document.getElementById('secret-word-display');
+            secretContainer.innerHTML = "";
+            secretWord.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.textContent = char;
+                span.className = "w-9 h-9 rounded-lg tile-correct flex items-center justify-center font-extrabold text-lg shadow-xs";
+                secretContainer.appendChild(span);
+            });
+
+            openModal(modalEnd);
+        }
+
+        /**
+         * UI Helpers: Shake, Toast, Modals, Share
+         */
+        function shakeRow(rowIdx) {
+            const rowEl = document.getElementById(`row-${rowIdx}`);
+            rowEl.classList.remove('animate-shake');
+            void rowEl.offsetWidth; // trigger reflow
+            rowEl.classList.add('animate-shake');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = 'bg-slate-900 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300 transform translate-y-0 opacity-100';
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 1600);
+        }
+
+        function openModal(modalEl) {
+            modalEl.classList.remove('hidden');
+            modalEl.classList.add('flex');
+        }
+
+        function closeAllModals() {
+            [modalHelp, modalEnd].forEach(m => {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+        }
+
+        function copyResultToClipboard() {
+            if (guessEvaluations.length === 0) {
+                showToast("Play a round first!");
+                return;
+            }
+            const won = guessEvaluations[guessEvaluations.length - 1].every(s => s === 'correct');
+            const score = won ? `${guessEvaluations.length}/${MAX_TRIES}` : `X/${MAX_TRIES}`;
+            const gridText = guessEvaluations.map(row =>
+                row.map(status => {
+                    if (status === 'correct') return '🟦';
+                    if (status === 'present') return '🟥';
+                    return '🟫';
+                }).join('')
+            ).join('\n');
+
+            const shareText = `Letter Guess ${score}\n\n${gridText}`;
+
+            // Use execCommand('copy') for reliable clipboard support across iframes
+            const textArea = document.createElement("textarea");
+            textArea.value = shareText;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Result grid copied!");
+            } catch (err) {
+                showToast("Unable to copy result");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        /**
+         * Event Listeners
+         */
+        function setupEventListeners() {
+            // Physical Keyboard
+            window.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                // Allow Escape to close modals
+                if (e.key === 'Escape') {
+                    closeAllModals();
+                    return;
+                }
+
+                // Ignore game typing if a modal is open
+                if (!modalHelp.classList.contains('hidden') || !modalEnd.classList.contains('hidden')) {
+                    if (e.key === 'Enter' && isGameOver) {
+                        startNewGame();
+                    }
+                    return;
+                }
+
+                const key = e.key.toUpperCase();
+                if (key === 'ENTER' || key === 'BACKSPACE' || /^[A-Z]$/.test(key)) {
+                    e.preventDefault();
+                    handleInput(key);
+                }
+            });
+
+            // Header & Modal Buttons
+            document.getElementById('btn-help').addEventListener('click', () => openModal(modalHelp));
+            document.getElementById('btn-stats').addEventListener('click', () => {
+                if (isGameOver) {
+                    openModal(modalEnd);
+                } else {
+                    // Show current stats in end modal without revealing secret word
+                    document.getElementById('end-icon').textContent = "📊";
+                    document.getElementById('end-title').textContent = "Your Statistics";
+                    document.getElementById('end-subtitle').textContent = "Finish your current word to reveal it!";
+                    const secretContainer = document.getElementById('secret-word-display');
+                    secretContainer.innerHTML = "";
+                    for (let i = 0; i < WORD_LENGTH; i++) {
+                        const span = document.createElement('span');
+                        span.textContent = "?";
+                        span.className = "w-9 h-9 rounded-lg bg-slate-300 text-slate-700 flex items-center justify-center font-extrabold text-lg";
+                        secretContainer.appendChild(span);
+                    }
+                    openModal(modalEnd);
+                }
+            });
+
+            document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+            document.getElementById('btn-share').addEventListener('click', copyResultToClipboard);
+
+            document.querySelectorAll('.close-modal').forEach(btn => {
+                btn.addEventListener('click', closeAllModals);
+            });
+
+            // Click outside modal backdrop to close
+            [modalHelp, modalEnd].forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeAllModals();
+                });
+            });
+        }
+
+        // Start game when window loads
+        window.onload = init;
+    </script>
+</body>
+</html>
