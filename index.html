@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Letter Guess</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="./output.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
@@ -130,7 +130,7 @@
                 <h1 class="brand-font text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 via-red-600 to-amber-900 bg-clip-text text-transparent">
                     Letter Guess
                 </h1>
-                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-widest">5 Letters • 5 Tries</p>
+                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-widest">5 Letters â€¢ 5 Tries</p>
             </div>
 
             <button id="btn-stats" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition flex items-center gap-1.5 text-sm font-semibold" title="Statistics">
@@ -254,7 +254,7 @@
             </div>
 
             <div id="end-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center text-3xl shadow-sm">
-                🎉
+                ðŸŽ‰
             </div>
 
             <h2 id="end-title" class="text-2xl font-extrabold text-slate-900 mb-1">Brilliant!</h2>
@@ -718,10 +718,10 @@
         function showEndModal(won, title, subtitle) {
             const iconEl = document.getElementById('end-icon');
             if (won) {
-                iconEl.textContent = "🏆";
+                iconEl.textContent = "ðŸ†";
                 iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-100 flex items-center justify-center text-3xl shadow-sm";
             } else {
-                iconEl.textContent = "💡";
+                iconEl.textContent = "ðŸ’¡";
                 iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl shadow-sm";
             }
 
@@ -784,9 +784,9 @@
             const score = won ? `${guessEvaluations.length}/${MAX_TRIES}` : `X/${MAX_TRIES}`;
             const gridText = guessEvaluations.map(row =>
                 row.map(status => {
-                    if (status === 'correct') return '🟦';
-                    if (status === 'present') return '🟥';
-                    return '🟫';
+                    if (status === 'correct') return 'ðŸŸ¦';
+                    if (status === 'present') return 'ðŸŸ¥';
+                    return 'ðŸŸ«';
                 }).join('')
             ).join('\n');
 
@@ -844,7 +844,7 @@
                     openModal(modalEnd);
                 } else {
                     // Show current stats in end modal without revealing secret word
-                    document.getElementById('end-icon').textContent = "📊";
+                    document.getElementById('end-icon').textContent = "ðŸ“Š";
                     document.getElementById('end-title').textContent = "Your Statistics";
                     document.getElementById('end-subtitle').textContent = "Finish your current word to reveal it!";
                     const secretContainer = document.getElementById('secret-word-display');
