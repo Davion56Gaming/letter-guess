@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -22,48 +22,51 @@
 
         /* Custom Color Palette for Game States */
         :root {
-            --color-blue: #2563eb;       /* Correct Spot (Rich Royal Blue) */
+            --color-blue: #2563eb;         /* Wrong Spot (Rich Royal Blue) */
             --color-blue-border: #1d4ed8;
-            --color-red: #dc2626;        /* Wrong Spot (Vibrant Crimson Red) */
+            --color-red: #dc2626;          /* Not in Word (Vibrant Crimson Red) */
             --color-red-border: #b91c1c;
-            --color-brown: #78350f;      /* Not in Word (Deep Earthy Brown) */
-            --color-brown-border: #451a03;
+            --color-green: #16a34a;        /* Correct Spot (Balanced Kelly Green) */
+            --color-green-border: #15803d;
         }
+
+
 
         /* Tile States */
         .tile-correct {
+            background-color: var(--color-green) !important;
+            border-color: var(--color-green-border) !important;
+            color: #ffffff !important;
+        }
+        .tile-present {
             background-color: var(--color-blue) !important;
             border-color: var(--color-blue-border) !important;
             color: #ffffff !important;
         }
-        .tile-present {
+        .tile-absent {
             background-color: var(--color-red) !important;
             border-color: var(--color-red-border) !important;
-            color: #ffffff !important;
-        }
-        .tile-absent {
-            background-color: var(--color-brown) !important;
-            border-color: var(--color-brown-border) !important;
             color: #ffffff !important;
         }
 
         /* Keyboard Key States */
         .key-correct {
+            background-color: var(--color-green) !important;
+            color: #ffffff !important;
+            border-bottom: 3px solid var(--color-green-border);
+        }
+        .key-present {
             background-color: var(--color-blue) !important;
             color: #ffffff !important;
             border-bottom: 3px solid var(--color-blue-border);
         }
-        .key-present {
-            background-color: var(--color-red) !important;
-            color: #ffffff !important;
-            border-bottom: 3px solid var(--color-red-border);
-        }
         .key-absent {
-            background-color: var(--color-brown) !important;
+            background-color: var(--color-red) !important;
             color: #e7e5e4 !important;
-            border-bottom: 3px solid var(--color-brown-border);
+            border-bottom: 3px solid var(--color-red-border);
             opacity: 0.85;
         }
+
 
         /* Animations */
         @keyframes popIn {
@@ -127,7 +130,7 @@
             </button>
 
             <div class="text-center">
-                <h1 class="brand-font text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 via-red-600 to-amber-900 bg-clip-text text-transparent">
+                <h1 class="brand-font text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-green-600 via-blue-600 to-red-600 bg-clip-text text-transparent">
                     Letter Guess
                 </h1>
                 <p class="text-[11px] font-medium text-slate-500 uppercase tracking-widest">5 Letters and 5 Tries</p>
@@ -148,18 +151,19 @@
         <!-- Quick Color Legend Bar -->
         <div class="w-full bg-white rounded-2xl border border-slate-200 px-3 py-2 shadow-sm flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs sm:text-sm font-semibold">
             <div class="flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-md bg-blue-600 border border-blue-700 inline-block shadow-xs"></span>
+                <span class="w-4 h-4 rounded-md bg-green-600 border border-green-700 inline-block shadow-xs"></span>
                 <span class="text-slate-700">Correct Spot</span>
             </div>
             <div class="flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-md bg-red-600 border border-red-700 inline-block shadow-xs"></span>
+                <span class="w-4 h-4 rounded-md bg-blue-600 border border-blue-700 inline-block shadow-xs"></span>
                 <span class="text-slate-700">Wrong Spot</span>
             </div>
             <div class="flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded-md bg-amber-900 border border-amber-950 inline-block shadow-xs"></span>
+                <span class="w-4 h-4 rounded-md bg-red-600 border border-red-700 inline-block shadow-xs"></span>
                 <span class="text-slate-700">Not in Word</span>
             </div>
         </div>
+
 
         <!-- Toast Notification Container -->
         <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
@@ -208,10 +212,10 @@
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">N</div>
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">T</div>
                     </div>
-                    <p class="text-xs text-slate-700"><strong class="text-blue-600">BLUE:</strong> The letter <strong>P</strong> is in the word and in the <strong>exact right spot</strong>.</p>
+                    <p class="text-xs text-slate-700"><strong class="text-green-600">GREEN:</strong> The letter <strong>P</strong> is in the word and in the <strong>exact right spot</strong>.</p>
                 </div>
 
-                <!-- Example 2: Red -->
+                <!-- Example 2: Blue -->
                 <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
                     <div class="flex gap-1.5 mb-2">
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">S</div>
@@ -220,10 +224,10 @@
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">N</div>
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">E</div>
                     </div>
-                    <p class="text-xs text-slate-700"><strong class="text-red-600">RED:</strong> The letter <strong>T</strong> is in the word, but in the <strong>wrong spot</strong>.</p>
+                    <p class="text-xs text-slate-700"><strong class="text-blue-600">BLUE:</strong> The letter <strong>T</strong> is in the word, but in the <strong>wrong spot</strong>.</p>
                 </div>
 
-                <!-- Example 3: Brown -->
+                <!-- Example 3: Red -->
                 <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
                     <div class="flex gap-1.5 mb-2">
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">B</div>
@@ -232,7 +236,8 @@
                         <div class="w-9 h-9 rounded-lg tile-absent flex items-center justify-center font-bold text-lg">C</div>
                         <div class="w-9 h-9 rounded-lg bg-white border-2 border-slate-300 flex items-center justify-center font-bold text-lg text-slate-800">K</div>
                     </div>
-                    <p class="text-xs text-slate-700"><strong class="text-amber-900">BROWN:</strong> The letter <strong>C</strong> is <strong>not in the word</strong> at all.</p>
+                    <p class="text-xs text-slate-700"><strong class="text-red-600">RED:</strong> The letter <strong>C</strong> is <strong>not in the word</strong> at all.</p>
+
                 </div>
             </div>
 
@@ -254,8 +259,9 @@
             </div>
 
             <div id="end-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center text-3xl shadow-sm">
-                ðŸŽ‰
+                &#127881;
             </div>
+
 
             <h2 id="end-title" class="text-2xl font-extrabold text-slate-900 mb-1">Brilliant!</h2>
             <p id="end-subtitle" class="text-sm text-slate-600 mb-4">You solved it in 3 tries.</p>
@@ -564,7 +570,7 @@
 
         /**
          * Two-Pass Evaluation Algorithm (Handles duplicate letters accurately)
-         * Returns array of 5 statuses: 'correct' (Blue), 'present' (Red), 'absent' (Brown)
+         * Returns array of 5 statuses: 'correct' (Blue), 'present' (Red), 'absent' (Green)
          */
         function evaluateWord(guess, target) {
             const evaluation = Array(WORD_LENGTH).fill('absent');
@@ -718,12 +724,13 @@
         function showEndModal(won, title, subtitle) {
             const iconEl = document.getElementById('end-icon');
             if (won) {
-                iconEl.textContent = "ðŸ†";
-                iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-100 flex items-center justify-center text-3xl shadow-sm";
+                iconEl.textContent = "🏆";
+                iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-green-100 flex items-center justify-center text-3xl shadow-sm";
             } else {
-                iconEl.textContent = "ðŸ’¡";
+                iconEl.textContent = "💡";
                 iconEl.className = "w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl shadow-sm";
             }
+
 
             document.getElementById('end-title').textContent = title;
             document.getElementById('end-subtitle').textContent = subtitle;
@@ -784,11 +791,12 @@
             const score = won ? `${guessEvaluations.length}/${MAX_TRIES}` : `X/${MAX_TRIES}`;
             const gridText = guessEvaluations.map(row =>
                 row.map(status => {
-                    if (status === 'correct') return 'ðŸŸ¦';
-                    if (status === 'present') return 'ðŸŸ¥';
-                    return 'ðŸŸ«';
+                    if (status === 'correct') return '🟩';
+                    if (status === 'present') return '🟦';
+                    return '🟥';
                 }).join('')
             ).join('\n');
+
 
             const shareText = `Letter Guess ${score}\n\n${gridText}`;
 
@@ -844,8 +852,9 @@
                     openModal(modalEnd);
                 } else {
                     // Show current stats in end modal without revealing secret word
-                    document.getElementById('end-icon').textContent = "ðŸ“Š";
+                    document.getElementById('end-icon').textContent = "📊";
                     document.getElementById('end-title').textContent = "Your Statistics";
+
                     document.getElementById('end-subtitle').textContent = "Finish your current word to reveal it!";
                     const secretContainer = document.getElementById('secret-word-display');
                     secretContainer.innerHTML = "";
